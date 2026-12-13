@@ -1,8 +1,10 @@
 @page "/"
 @rendermode InteractiveServer
+@using System.Text.Json
 @using workshops
 
 <h2>Workshop Registration</h2>
+<h5 style="color:red">@errormessage</h5>
 
 Name:<input @bind="name" /><br /><br />
 
@@ -10,10 +12,12 @@ Age:<input type="number" @bind="age" /><br /><br />
 
 Select Your Workshop:<select @bind="workshop">
     <option value="">-- Choose a workshop --</option>
-    <option value="Intro to C#">Web Frameworks#</option>
+    <option value="Web Frameworks">Web Frameworks</option>
     <option value="Web Development">Web Development</option>
-    <option value="Databases and SQL">Web Patterns</option>
+    <option value="Web Patterns">Web Patterns</option>
 </select><br /><br />
+
+Workshop Date:<input type="date" @bind="selecteddate" /><br /><br />
 
 Do you need a laptop?:<input type="checkbox" @bind="laptop" /><br /><br />
 
@@ -23,6 +27,14 @@ Do you need a laptop?:<input type="checkbox" @bind="laptop" /><br /><br />
 {
     <h3>Registration confirmed</h3>
     <p>@message</p>
+
+    <h4>Weather at the venue in Dundalk (Open-Meteo)</h4>
+    <p style="color:red">@weathererror</p>
+    <p>@weathermessage</p>
+
+    <h4>Public holiday check (Nager.Date)</h4>
+    <p style="color:red">@holidayerror</p>
+    <p>@holidaymessage</p>
 }
 
 @code
@@ -31,14 +43,43 @@ Do you need a laptop?:<input type="checkbox" @bind="laptop" /><br /><br />
     int age=0;
     string workshop="";
     bool laptop;
+    DateTime selecteddate=DateTime.Today;
+
     string message="";
+    string errormessage="";
     bool submitted=false;
 
-    void register()
+    string weathermessage="";
+    string weathererror="";
+    string holidaymessage="";
+    string holidayerror="";
+
+    async Task register()
     {
+        submitted=false;
+        errormessage="";
+
+        if(string.IsNullOrWhiteSpace(name))
+        {
+            errormessage="Name field can't be empty";
+            return;
+        }
+
+        if(age<16||age>100)
+        {
+            errormessage="Enter a valid age (16 to 100)";
+            return;
+        }
+
+        if(workshop=="")
+        {
+            errormessage="Please choose a workshop";
+            return;
+        }
+
         Registration r=new Registration(name,age,workshop,laptop);
 
-        message="Name: "+r.name+", Age: "+r.age+", Workshop: "+r.workshop;
+        message="Name: "+r.name+", Age: "+r.age+", Workshop: "+r.workshop+", Date: "+selecteddate.ToString("yyyy-MM-dd");
         if(r.laptop)
         {
             message+=", Laptop required: Yes";
@@ -48,5 +89,68 @@ Do you need a laptop?:<input type="checkbox" @bind="laptop" /><br /><br />
             message+=", Laptop required: No";
         }
         submitted=true;
+
+        await getweather();
+        await getholidays();
+    }
+
+    async Task getweather()
+    {
+        weathermessage="";
+        weathererror="";
+
+        try
+        {
+            HttpClient client=new HttpClient();
+            string date=selecteddate.ToString("yyyy-MM-dd");
+            string response=await client.GetStringAsync("https://api.open-meteo.com/v1/forecast?latitude=54.0&longitude=-6.4167&hourly=temperature_2m&start_date="+date+"&end_date="+date);
+            Weatherdata data=JsonSerializer.Deserialize<Weatherdata>(response);
+            double temperature=data.hourly.temperature_2m[12];
+
+            weathermessage="Expected temperature at midday on "+date+" is "+temperature+" °C";
+        }
+        catch(HttpRequestException)
+        {
+            weathererror="Could not get the weather. The date may be too far ahead or the weather service is unavailable.";
+        }
+        catch(Exception)
+        {
+            weathererror="Something went wrong reading the weather data.";
+        }
+    }
+
+    async Task getholidays()
+    {
+        holidaymessage="";
+        holidayerror="";
+
+        try
+        {
+            HttpClient client=new HttpClient();
+            string response=await client.GetStringAsync("https://nagerholidays.com/api/v4/Holidays/IE/"+selecteddate.Year);
+            JsonDocument data=JsonDocument.Parse(response);
+            string date=selecteddate.ToString("yyyy-MM-dd");
+
+            holidaymessage="The workshop date is not a public holiday.";
+
+            foreach(JsonElement date_name in data.RootElement.EnumerateArray())
+            {
+                string hdate=date_name.GetProperty("date").GetString();
+                string hname=date_name.GetProperty("name").GetString();
+
+                if(hdate==date)
+                {
+                    holidaymessage="Warning: the workshop date is a public holiday ("+hname+").";
+                }
+            }
+        }
+        catch(HttpRequestException)
+        {
+            holidayerror="Could not get the holiday information. The holiday service is unavailable.";
+        }
+        catch(Exception)
+        {
+            holidayerror="Something went wrong reading the holiday data.";
+        }
     }
 }
