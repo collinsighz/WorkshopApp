@@ -1,0 +1,52 @@
+@page "/"
+@rendermode InteractiveServer
+@using workshops
+
+<h2>Workshop Registration</h2>
+
+Name:<input @bind="name" /><br /><br />
+
+Age:<input type="number" @bind="age" /><br /><br />
+
+Select Your Workshop:<select @bind="workshop">
+    <option value="">-- Choose a workshop --</option>
+    <option value="Intro to C#">Web Frameworks#</option>
+    <option value="Web Development">Web Development</option>
+    <option value="Databases and SQL">Web Patterns</option>
+</select><br /><br />
+
+Do you need a laptop?:<input type="checkbox" @bind="laptop" /><br /><br />
+
+<button @onclick="register">Register</button>
+
+@if(submitted)
+{
+    <h3>Registration confirmed</h3>
+    <p>@message</p>
+}
+
+@code
+{
+    string name="";
+    int age=0;
+    string workshop="";
+    bool laptop;
+    string message="";
+    bool submitted=false;
+
+    void register()
+    {
+        Registration r=new Registration(name,age,workshop,laptop);
+
+        message="Name: "+r.name+", Age: "+r.age+", Workshop: "+r.workshop;
+        if(r.laptop)
+        {
+            message+=", Laptop required: Yes";
+        }
+        else
+        {
+            message+=", Laptop required: No";
+        }
+        submitted=true;
+    }
+}
