@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "kXrvYV6SkAQ=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Dell\\Desktop\\CAWeb\\WorkshopApp\\WorkshopApp.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Dell\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\11.0.0\\microsoft.aspnetcore.app.internal.assets.11.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}
